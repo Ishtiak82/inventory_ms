@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #eef3f8; color: #17324d; }
+.app { display: flex; min-height: 100vh; }
+.drawer { width: 220px; flex-shrink: 0; background: #17324d; color: #fff; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.drawer h2 { border-bottom: 4px solid #f4c430; padding-bottom: 8px; }
+.drawer button { background: none; border: 0; color: #fff; text-align: left; }
+.drawer button.active { background: #f4c430; color: #17324d; font-weight: 600; }
+main { flex: 1; min-width: 0; padding: 24px; }
+header { display: flex; align-items: center; gap: 12px; }
+button, input { font: inherit; padding: 8px 12px; border: 1px solid #c5d5e4; border-radius: 6px; }
+button { background: #fff; color: #1d55c4; cursor: pointer; margin-right: 4px; }
+button.primary { background: #1d55c4; color: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.cards div { background: #fff; padding: 16px; border-radius: 8px; border-top: 4px solid #1d55c4; }
+.cards strong { display: block; font-size: 1.8rem; }
+form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 20px; }
+label { display: flex; flex-direction: column; font-size: .9rem; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 8px; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid #c5d5e4; white-space: nowrap; }
+.low { color: #c0362c; font-weight: 700; }
+.menu { display: none; }
+@media (max-width: 700px) {
+  .menu { display: block; }
+  main { padding: 14px; }
+  .drawer { position: fixed; inset: 0 auto 0 0; z-index: 2; transform: translateX(-100%); visibility: hidden; transition: .2s; }
+  .drawer.open { transform: none; visibility: visible; }
+  .shade { position: fixed; inset: 0; background: #0006; z-index: 1; }
+}
+select { font: inherit; padding: 8px; border: 1px solid #c5d5e4; border-radius: 6px; }
+.login { flex-direction: column; align-items: stretch; max-width: 340px; margin: 10vh auto; padding: 24px; background: #fff; border-radius: 8px; }
+@media print {
+  body { background: #fff; }
+  .drawer, header, .no-print, .shade { display: none !important; }
+  .scroll { overflow: visible; }
+  th, td { white-space: normal; }
+}
