@@ -20,11 +20,23 @@ const STAFF = ['Invoice', 'Sales'];
 
 export default function App() {
   const [user, setUser] = useState(() => getCurrentUser());
-  const [page, setPage] = useState('');
+  const [page, setPage] = useState(() => {
+    const u = getCurrentUser();
+    if (!u) return '';
+    return u.role === 'owner' ? 'Dashboard' : 'Invoice';
+  });
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(null);
   const data = useShopData();
 
+  // Close the mobile drawer if the viewport grows past the mobile breakpoint
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth > 700) setOpen(false); };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Fallback: if user exists but page somehow empty, set a default
   useEffect(() => {
     if (user && !page) setPage(user.role === 'owner' ? 'Dashboard' : 'Invoice');
   }, [user, page]);
@@ -58,7 +70,12 @@ export default function App() {
       {open && <div className="shade" onClick={() => setOpen(false)} />}
       <main>
         <header>
-          <button className="menu" aria-label="Open menu" onClick={() => setOpen(true)}>☰</button>
+          <button
+            className="menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >☰</button>
           <h1>{page}</h1>
         </header>
         {page === 'Dashboard' && <Dashboard {...data} onEdit={onEdit} />}

@@ -1,0 +1,87 @@
+
+/* SALES PAGE */
+
+.sales-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-bottom: 25px;
+}
+
+.sales-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.sales-header h1 {
+  margin: 0 0 7px;
+  font-size: 27px;
+  font-weight: 750;
+  color: #172033;
+  letter-spacing: -0.7px;
+}
+
+.sales-header p {
+  margin: 0;
+  color: #8490a3;
+  font-size: 13px;
+}
+
+.sales-count {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 18px;
+  background: #fff;
+  border: 1px solid #e9edf3;
+  border-radius: 11px;
+  min-width: 125px;
+}
+
+.sales-count span {
+  color: #8490a3;
+  font-size: 11px;
+}
+
+.sales-count strong {
+  color: #172033;
+  font-size: 21px;
+}
+
+.sales-table-panel {
+  padding: 23px;
+  background: #fff;
+  border: 1px solid #e9edf3;
+  border-radius: 15px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.025);
+}
+
+.sales-panel-heading {
+  margin-bottom: 20px;
+}
+
+.sales-panel-heading h2 {
+  margin: 0 0 6px;
+  color: #172033;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sales-panel-heading p {
+  margin: 0;
+  color: #8490a3;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .sales-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sales-table-panel {
+    padding: 15px;
+  }
+}
