@@ -1,3 +1,4 @@
+// src/services/authService.js
 import { db } from '../db/db';
 
 async function hash(password, salt) {
@@ -12,7 +13,21 @@ export async function createUser(username, password, role) {
   await db.users.add({ username: username.trim().toLowerCase(), role, salt, hash: await hash(password, salt) });
 }
 
+let currentUser = JSON.parse(localStorage.getItem('shopUser') || 'null');
+
+export function getCurrentUser() { return currentUser; }
+
+export function setCurrentUser(u) {
+  currentUser = u ? { id: u.id, username: u.username, role: u.role } : null;
+  if (currentUser) localStorage.setItem('shopUser', JSON.stringify(currentUser));
+  else localStorage.removeItem('shopUser');
+}
+
 export async function login(username, password) {
   const user = await db.users.where('username').equals(username.trim().toLowerCase()).first();
-  return user && user.hash === await hash(password, user.salt) ? user : null;
+  if (!user || user.hash !== await hash(password, user.salt)) return null;
+  setCurrentUser(user);
+  return currentUser;
 }
+
+export function logout() { setCurrentUser(null); }

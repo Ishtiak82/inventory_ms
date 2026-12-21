@@ -1,4 +1,5 @@
-import { useState } from 'react';
+// src/App.jsx
+import { useState, useEffect } from 'react';
 import Drawer from './components/Drawer';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -8,25 +9,40 @@ import Sales from './pages/Sales';
 import Invoice from './pages/Invoice';
 import Reports from './pages/Reports';
 import Staff from './pages/Staff';
+import AuditLog from './pages/AuditLog';
+import Expenses from './pages/Expenses';
 import { useShopData } from './hooks/useShopData';
+import { getCurrentUser, setCurrentUser, logout } from './services/authService';
 import './styles/App.css';
 
-const OWNER = ['Dashboard', 'Invoice', 'Products', 'Low stock', 'Sales', 'Reports', 'Staff'];
+const OWNER = ['Dashboard', 'Invoice', 'Products', 'Low stock', 'Sales', 'Expenses', 'Reports', 'Staff', 'Audit log'];
 const STAFF = ['Invoice', 'Sales'];
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => getCurrentUser());
   const [page, setPage] = useState('');
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(null);
   const data = useShopData();
 
-  if (!user) return <Login onLogin={u => { setUser(u); setPage(u.role === 'owner' ? 'Dashboard' : 'Invoice'); }} />;
+  useEffect(() => {
+    if (user && !page) setPage(user.role === 'owner' ? 'Dashboard' : 'Invoice');
+  }, [user, page]);
+
+  if (!user) {
+    return (
+      <Login onLogin={u => {
+        setCurrentUser(u);
+        setUser(u);
+        setPage(u.role === 'owner' ? 'Dashboard' : 'Invoice');
+      }} />
+    );
+  }
 
   function go(name) {
     setOpen(false);
     setEdit(null);
-    if (name === 'Log out') return setUser(null);
+    if (name === 'Log out') { logout(); setUser(null); setPage(''); return; }
     setPage(name);
   }
 
@@ -50,8 +66,10 @@ export default function App() {
         {page === 'Products' && <Products {...data} edit={edit} onEdit={onEdit} />}
         {page === 'Low stock' && <LowStock {...data} onEdit={onEdit} />}
         {page === 'Sales' && <Sales {...data} />}
+        {page === 'Expenses' && <Expenses />}
         {page === 'Reports' && <Reports {...data} />}
         {page === 'Staff' && <Staff />}
+        {page === 'Audit log' && <AuditLog />}
       </main>
     </div>
   );
