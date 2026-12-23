@@ -547,3 +547,25 @@
     width: 100%;
   }
 }
+
+.product-action-stock {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 7px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.product-action-stock:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.product-action-stock:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

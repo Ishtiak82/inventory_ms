@@ -1,8 +1,9 @@
+
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { LOW, taka } from '../utils/format';
 import {
-  sellProduct,
+  addProductStock,
   removeProduct
 } from '../services/shopService';
 
@@ -18,13 +19,39 @@ export default function ProductTable({ products, onEdit }) {
   const catName = id =>
     categories.find(c => c.id === id)?.name ?? '—';
 
-  async function handleDelete(product) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${product.name}"?`
+  async function handleAddStock(product) {
+    const input = window.prompt(
+      `How many units do you want to add to "${product.name}"?`,
+      '10'
     );
 
-    if (!confirmed) return;
+    if (input === null) return;
 
+    const quantity = Number(input);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      window.alert('Please enter a valid whole number greater than 0.');
+      return;
+    }
+
+    try {
+      const result = await addProductStock(product.id, quantity);
+
+      if (result) {
+        window.alert(
+          `${quantity} units added successfully.\n` +
+          `New stock: ${result.qty}.`
+        );
+      }
+    } catch (error) {
+      console.error('Stock adjustment failed:', error);
+      window.alert(
+        error.message || 'Unable to update product stock.'
+      );
+    }
+  }
+
+  async function handleDelete(product) {
     try {
       await removeProduct(product);
     } catch (error) {
@@ -33,26 +60,14 @@ export default function ProductTable({ products, onEdit }) {
     }
   }
 
-  async function handleSell(product) {
-    if (product.qty <= 0) {
-      window.alert('This product is out of stock.');
-      return;
-    }
-
-    try {
-      await sellProduct(product.id);
-    } catch (error) {
-      console.error('Product sale failed:', error);
-      window.alert('Unable to complete the sale.');
-    }
-  }
-
   if (!products.length) {
     return (
       <div className="products-empty">
         <div className="products-empty-icon">▤</div>
         <h3>No products found</h3>
-        <p>Try another search or add a new product to your inventory.</p>
+        <p>
+          Try another search or add a new product to your inventory.
+        </p>
       </div>
     );
   }
@@ -76,7 +91,7 @@ export default function ProductTable({ products, onEdit }) {
         <tbody>
           {products.map(p => {
             const lowStock = isLowStock(p);
-            const outOfStock = p.qty <= 0;
+            const outOfStock = Number(p.qty) <= 0;
 
             return (
               <tr key={p.id}>
@@ -98,16 +113,21 @@ export default function ProductTable({ products, onEdit }) {
                 </td>
 
                 <td>{taka(p.cost)}</td>
-                <td className="product-selling-price">{taka(p.price)}</td>
+
+                <td className="product-selling-price">
+                  {taka(p.price)}
+                </td>
 
                 <td>
-                  <span className={`stock-badge ${
-                    outOfStock
-                      ? 'stock-out'
-                      : lowStock
-                        ? 'stock-low'
-                        : 'stock-good'
-                  }`}>
+                  <span
+                    className={`stock-badge ${
+                      outOfStock
+                        ? 'stock-out'
+                        : lowStock
+                          ? 'stock-low'
+                          : 'stock-good'
+                    }`}
+                  >
                     {outOfStock
                       ? 'Out of stock'
                       : lowStock
@@ -117,9 +137,14 @@ export default function ProductTable({ products, onEdit }) {
                 </td>
 
                 <td>
-                  <strong className={lowStock ? 'product-low-quantity' : ''}>
+                  <strong
+                    className={
+                      lowStock ? 'product-low-quantity' : ''
+                    }
+                  >
                     {p.qty}
                   </strong>
+
                   {p.lowStockLimit != null && (
                     <small className="product-stock-threshold">
                       {' '} / limit {p.lowStockLimit}
@@ -131,11 +156,10 @@ export default function ProductTable({ products, onEdit }) {
                   <div className="product-action-buttons">
                     <button
                       type="button"
-                      className="product-action-sell"
-                      onClick={() => handleSell(p)}
-                      disabled={outOfStock}
+                      className="product-action-stock"
+                      onClick={() => handleAddStock(p)}
                     >
-                      Sell
+                      + Stock
                     </button>
 
                     <button

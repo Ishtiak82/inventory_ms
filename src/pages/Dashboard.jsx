@@ -160,7 +160,7 @@ export default function Dashboard({
       <header className="dashboard-header">
         <div>
           <span className="dashboard-eyebrow">BUSINESS OVERVIEW</span>
-          <h1>Dashboard</h1>
+          
           <p>Monitor your business performance at a glance.</p>
         </div>
         <div className="dashboard-date">

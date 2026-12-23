@@ -562,20 +562,28 @@
    PRINT / SAVE AS PDF
 ========================================= */
 
+
+/* =========================================
+   PRINT / SAVE AS PDF
+========================================= */
+
 @media print {
+
   @page {
     size: A4 portrait;
     margin: 12mm;
   }
 
   html,
-  body {
+  body,
+  #root {
     width: 100% !important;
-    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
-    color: #172033 !important;
   }
 
   body {
@@ -583,11 +591,10 @@
     print-color-adjust: exact !important;
   }
 
-  /* Hide controls and application navigation. */
+  /* Hide unnecessary application elements */
   .no-print,
   .reports-header,
   .reports-filter,
-  .reports-print-btn,
   .sidebar,
   .app-sidebar,
   .app-header,
@@ -595,26 +602,21 @@
   .topbar,
   .navigation-drawer,
   .mobile-nav,
-  .bottom-nav,
-  [data-no-print="true"] {
+  .bottom-nav {
     display: none !important;
   }
 
-  /* Remove application layout restrictions. */
+  /* Reset application layout */
   #root,
+  #root > *,
   .app,
   .app-layout,
   .main-content,
   .page-content {
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
     height: auto !important;
     min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
-    background: #fff !important;
     box-shadow: none !important;
   }
 
@@ -622,54 +624,54 @@
     display: block !important;
     width: 100% !important;
     max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
-    color: #172033 !important;
   }
 
   .report-print-area {
     display: block !important;
     width: 100% !important;
     max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
-    border: 0 !important;
+    border: none !important;
     border-radius: 0 !important;
-    background: #fff !important;
     box-shadow: none !important;
+    background: #fff !important;
   }
 
+  /* Report heading */
   .report-document-header {
-    margin-bottom: 20px !important;
-    padding-bottom: 15px !important;
+    display: flex !important;
+    justify-content: space-between !important;
     break-inside: avoid;
+    margin-bottom: 18px !important;
   }
 
-  .report-business-heading h1 {
-    font-size: 22px !important;
-  }
-
-  .report-business-heading h2 {
-    font-size: 14px !important;
-  }
-
+  /* Sections */
   .report-section {
-    margin-bottom: 22px !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin-bottom: 20px !important;
   }
 
   .report-section-heading {
-    margin-bottom: 8px !important;
     break-after: avoid;
   }
 
-  .report-section-heading h2 {
-    font-size: 13px !important;
-  }
-
-  /* Keep tables within the printable page width. */
+  /* Tables */
   .report-table-wrapper {
+    display: block !important;
     width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
   }
 
@@ -681,80 +683,50 @@
     font-size: 9px !important;
   }
 
+  .report-data-table thead {
+    display: table-header-group;
+  }
+
+  .report-data-table tr {
+    break-inside: avoid;
+  }
+
   .report-data-table th,
   .report-data-table td {
-    padding: 7px 8px !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #172033 !important;
+    padding: 6px !important;
     font-size: 9px !important;
+    color: #172033 !important;
+    border: 1px solid #cbd5e1 !important;
     overflow-wrap: anywhere;
   }
 
   .report-data-table th {
     background: #f1f5f9 !important;
-    font-weight: 800 !important;
   }
 
   .report-data-table tbody tr:nth-child(even) {
     background: #fafbfd !important;
   }
 
-  .report-data-table .report-highlight-row {
-    background: #eef2f7 !important;
-  }
-
-  .report-transaction-summary {
-    padding: 7px 9px !important;
-    margin-bottom: 7px !important;
-    break-after: avoid;
-  }
-
-  .report-empty-table {
-    padding: 12px !important;
-    border: 1px solid #cbd5e1 !important;
-  }
-
+  /* Footer */
   .report-document-footer {
-    margin-top: 22px !important;
-    padding-top: 10px !important;
+    display: flex !important;
+    justify-content: space-between !important;
     break-inside: avoid;
+    margin-top: 20px !important;
   }
 
-  /* Avoid splitting small report sections and table rows. */
-  .report-document-meta,
-  .report-note,
-  .report-transaction-summary,
-  .report-data-table tr {
-    break-inside: avoid;
-  }
-
-  .report-section-heading,
-  .report-data-table thead {
-    break-inside: avoid;
-  }
-
-  .report-data-table thead {
-    display: table-header-group;
-  }
-
-  .report-data-table tfoot {
-    display: table-footer-group;
-  }
-
-  /* Remove screen-only effects. */
-  * {
+  /* Remove unnecessary effects */
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
-    text-shadow: none !important;
     box-shadow: none !important;
+    text-shadow: none !important;
   }
 
   button {
     display: none !important;
-  }
-
-  a {
-    color: inherit !important;
-    text-decoration: none !important;
   }
 }

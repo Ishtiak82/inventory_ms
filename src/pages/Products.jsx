@@ -36,7 +36,7 @@ export default function Products({ products, edit, onEdit }) {
     <div className="products-page">
       <div className="products-header">
         <div>
-          <h1>Products</h1>
+          
           <p>Manage your inventory, product prices and stock levels.</p>
         </div>
 

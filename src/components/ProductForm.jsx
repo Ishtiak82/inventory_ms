@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -13,7 +14,6 @@ export default function ProductForm({ product, onDone }) {
   const [categoryId, setCategoryId] = useState(
     product?.categoryId ?? ''
   );
-
   const [newCat, setNewCat] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -25,17 +25,61 @@ export default function ProductForm({ product, onDone }) {
   async function submit(e) {
     e.preventDefault();
 
+    const form = e.currentTarget;
+    const d = Object.fromEntries(new FormData(form));
+
+    const name = String(d.name ?? '').trim();
+    const sku = String(d.sku ?? '').trim();
+    const cost = Number(d.cost);
+    const price = Number(d.price);
+    const qty = Number(d.qty);
+
+    if (!name) {
+      window.alert('Please enter a product name.');
+      return;
+    }
+
+    if (
+      !Number.isFinite(cost) ||
+      cost < 0 ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      window.alert('Please enter valid buying and selling prices.');
+      return;
+    }
+
+    if (!Number.isInteger(qty) || qty < 0) {
+      window.alert('Quantity must be a whole number greater than or equal to 0.');
+      return;
+    }
+
     if (categoryId === '__new__' && !newCat.trim()) {
       window.alert('Please enter a category name.');
+      return;
+    }
+
+    if (!categoryId) {
+      window.alert('Please select a category.');
+      return;
+    }
+
+    const lowStockLimit =
+      d.lowStockLimit === '' ? null : Number(d.lowStockLimit);
+
+    if (
+      lowStockLimit !== null &&
+      (!Number.isInteger(lowStockLimit) || lowStockLimit < 0)
+    ) {
+      window.alert(
+        'Low Stock Limit must be a whole number greater than or equal to 0.'
+      );
       return;
     }
 
     setBusy(true);
 
     try {
-      const form = e.currentTarget;
-      const d = Object.fromEntries(new FormData(form));
-
       let cid = categoryId;
 
       if (categoryId === '__new__') {
@@ -43,40 +87,42 @@ export default function ProductForm({ product, onDone }) {
         cid = cat.id;
       }
 
-      if (!cid) {
-        window.alert('Please select a category.');
-        return;
+      const result = await saveProduct(
+        {
+          name,
+          sku,
+          cost,
+          price,
+          qty,
+          lowStockLimit,
+          categoryId: Number(cid)
+        },
+        product?.id
+      );
+
+      if (result.merged) {
+        window.alert(
+          `"${result.productName}" already exists.\n\n` +
+          `${result.addedQty} units have been added to its existing stock.\n` +
+          `New total stock: ${result.totalQty}.`
+        );
+      } else if (!product) {
+        window.alert('Product added successfully.');
+      } else {
+        window.alert('Product updated successfully.');
       }
-
-      const lowStockLimit =
-        d.lowStockLimit === '' ? null : Number(d.lowStockLimit);
-
-      if (
-        lowStockLimit !== null &&
-        (!Number.isInteger(lowStockLimit) || lowStockLimit < 0)
-      ) {
-        window.alert('Low Stock Limit must be a whole number greater than or equal to 0.');
-        return;
-      }
-
-      await saveProduct({
-        name: d.name.trim(),
-        sku: d.sku.trim(),
-        cost: Number(d.cost),
-        price: Number(d.price),
-        qty: Number(d.qty),
-        lowStockLimit,
-        categoryId: Number(cid),
-      }, product?.id);
 
       form.reset();
       setCategoryId('');
       setNewCat('');
 
-      onDone();
+      onDone?.();
     } catch (error) {
       console.error('Product save failed:', error);
-      window.alert('Unable to save the product. Please try again.');
+
+      window.alert(
+        error.message || 'Unable to save the product. Please try again.'
+      );
     } finally {
       setBusy(false);
     }
@@ -90,7 +136,7 @@ export default function ProductForm({ product, onDone }) {
           <input
             name="name"
             type="text"
-            placeholder="e.g. Wireless Mouse"
+            placeholder="e.g. Matador Pen"
             defaultValue={product?.name ?? ''}
             required
           />
@@ -101,7 +147,7 @@ export default function ProductForm({ product, onDone }) {
           <input
             name="sku"
             type="text"
-            placeholder="e.g. WM-001"
+            placeholder="e.g. PEN-001"
             defaultValue={product?.sku ?? ''}
           />
         </label>
@@ -114,11 +160,13 @@ export default function ProductForm({ product, onDone }) {
             required
           >
             <option value="">Select a category</option>
+
             {categories.map(c => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
+
             <option value="__new__">＋ Create new category</option>
           </select>
         </label>
@@ -189,7 +237,10 @@ export default function ProductForm({ product, onDone }) {
       </div>
 
       <div className="product-form-footer">
-        <p><b>*</b> Required fields. Leave Low Stock Limit blank to use the default threshold of 5.</p>
+        <p>
+          <b>*</b> Required fields. Leave Low Stock Limit blank to use
+          the default threshold of 5.
+        </p>
 
         <div className="product-form-actions">
           {product && (
