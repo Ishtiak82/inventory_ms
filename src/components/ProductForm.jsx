@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -49,11 +48,24 @@ export default function ProductForm({ product, onDone }) {
         return;
       }
 
+      const lowStockLimit =
+        d.lowStockLimit === '' ? null : Number(d.lowStockLimit);
+
+      if (
+        lowStockLimit !== null &&
+        (!Number.isInteger(lowStockLimit) || lowStockLimit < 0)
+      ) {
+        window.alert('Low Stock Limit must be a whole number greater than or equal to 0.');
+        return;
+      }
+
       await saveProduct({
         name: d.name.trim(),
+        sku: d.sku.trim(),
         cost: Number(d.cost),
         price: Number(d.price),
         qty: Number(d.qty),
+        lowStockLimit,
         categoryId: Number(cid),
       }, product?.id);
 
@@ -72,9 +84,7 @@ export default function ProductForm({ product, onDone }) {
 
   return (
     <form className="product-form" onSubmit={submit}>
-
       <div className="product-form-grid">
-
         <label className="product-field">
           <span>Product name <b>*</b></span>
           <input
@@ -87,6 +97,16 @@ export default function ProductForm({ product, onDone }) {
         </label>
 
         <label className="product-field">
+          <span>SKU (Optional)</span>
+          <input
+            name="sku"
+            type="text"
+            placeholder="e.g. WM-001"
+            defaultValue={product?.sku ?? ''}
+          />
+        </label>
+
+        <label className="product-field">
           <span>Category <b>*</b></span>
           <select
             value={categoryId}
@@ -94,13 +114,11 @@ export default function ProductForm({ product, onDone }) {
             required
           >
             <option value="">Select a category</option>
-
             {categories.map(c => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-
             <option value="__new__">＋ Create new category</option>
           </select>
         </label>
@@ -157,10 +175,21 @@ export default function ProductForm({ product, onDone }) {
           />
         </label>
 
+        <label className="product-field">
+          <span>Low Stock Limit (Optional)</span>
+          <input
+            name="lowStockLimit"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Default: 5"
+            defaultValue={product?.lowStockLimit ?? ''}
+          />
+        </label>
       </div>
 
       <div className="product-form-footer">
-        <p><b>*</b> Required fields</p>
+        <p><b>*</b> Required fields. Leave Low Stock Limit blank to use the default threshold of 5.</p>
 
         <div className="product-form-actions">
           {product && (
@@ -187,7 +216,6 @@ export default function ProductForm({ product, onDone }) {
           </button>
         </div>
       </div>
-
     </form>
   );
 }

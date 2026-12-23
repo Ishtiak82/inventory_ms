@@ -1,4 +1,3 @@
-
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { LOW, taka } from '../utils/format';
@@ -6,6 +5,11 @@ import {
   sellProduct,
   removeProduct
 } from '../services/shopService';
+
+export function isLowStock(product) {
+  const threshold = product.lowStockLimit ?? LOW;
+  return Number(product.qty) <= Number(threshold);
+}
 
 export default function ProductTable({ products, onEdit }) {
   const categories =
@@ -59,6 +63,7 @@ export default function ProductTable({ products, onEdit }) {
         <thead>
           <tr>
             <th>Product</th>
+            <th>SKU</th>
             <th>Category</th>
             <th>Buying price</th>
             <th>Selling price</th>
@@ -70,7 +75,7 @@ export default function ProductTable({ products, onEdit }) {
 
         <tbody>
           {products.map(p => {
-            const lowStock = p.qty <= LOW;
+            const lowStock = isLowStock(p);
             const outOfStock = p.qty <= 0;
 
             return (
@@ -84,6 +89,8 @@ export default function ProductTable({ products, onEdit }) {
                   </div>
                 </td>
 
+                <td>{p.sku || '—'}</td>
+
                 <td>
                   <span className="product-category">
                     {catName(p.categoryId)}
@@ -91,10 +98,7 @@ export default function ProductTable({ products, onEdit }) {
                 </td>
 
                 <td>{taka(p.cost)}</td>
-
-                <td className="product-selling-price">
-                  {taka(p.price)}
-                </td>
+                <td className="product-selling-price">{taka(p.price)}</td>
 
                 <td>
                   <span className={`stock-badge ${
@@ -113,11 +117,14 @@ export default function ProductTable({ products, onEdit }) {
                 </td>
 
                 <td>
-                  <strong className={
-                    lowStock ? 'product-low-quantity' : ''
-                  }>
+                  <strong className={lowStock ? 'product-low-quantity' : ''}>
                     {p.qty}
                   </strong>
+                  {p.lowStockLimit != null && (
+                    <small className="product-stock-threshold">
+                      {' '} / limit {p.lowStockLimit}
+                    </small>
+                  )}
                 </td>
 
                 <td>
