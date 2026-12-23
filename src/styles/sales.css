@@ -85,3 +85,46 @@
     padding: 15px;
   }
 }
+
+
+/* Sales category and date filters */
+.sales-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  margin: 0 0 16px;
+  background: #f8faff;
+  border: 1px solid #edf0f6;
+  border-radius: 11px;
+}
+.sales-filter-field { display: flex; flex-direction: column; gap: 7px; min-width: 180px; }
+.sales-filter-field > span { color: #596579; font-size: 11px; font-weight: 650; }
+.sales-filter-field select,
+.sales-date-inputs input {
+  height: 38px; padding: 0 10px; color: #253247; background: #fff;
+  border: 1px solid #dfe5ee; border-radius: 7px; font: inherit; font-size: 12px;
+}
+.sales-date-field { flex: 1; min-width: 280px; }
+.sales-date-inputs { display: flex; gap: 9px; }
+.sales-date-inputs label { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.sales-date-label { color: #8490a3; font-size: 10px; }
+.sales-date-inputs input { width: 100%; box-sizing: border-box; }
+.sales-presets { display: flex; gap: 7px; flex-wrap: wrap; }
+.sales-presets button {
+  height: 36px; padding: 0 13px; color: #536176; background: #fff;
+  border: 1px solid #dfe5ee; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.sales-presets button.active { color: #fff; background: #5368d9; border-color: #5368d9; }
+.sales-filter-summary { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 13px; color: #7b8798; font-size: 11px; }
+.sales-filter-summary strong { color: #253247; }
+.sales-filter-error { margin: -5px 0 13px; color: #c03939; font-size: 12px; }
+.sales-empty { padding: 28px 12px; text-align: center; color: #8490a3; font-size: 13px; }
+.sales-legacy-note { margin: 13px 0 0; color: #98a1af; font-size: 10px; }
+@media (max-width: 700px) {
+  .sales-filters { align-items: stretch; flex-direction: column; }
+  .sales-filter-field, .sales-date-field { min-width: 0; width: 100%; }
+  .sales-presets button { flex: 1; }
+  .sales-filter-summary { flex-direction: column; }
+}

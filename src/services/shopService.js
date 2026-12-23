@@ -71,7 +71,8 @@ export async function sellProduct(id) {
     const before = { ...p };
     await db.products.update(id, { qty: p.qty - n });
     const saleId = await db.sales.add({
-      name: p.name, n, total: n * p.price,
+      name: p.name, categoryId: p.categoryId ?? null, categoryName: p.categoryId == null ? null : (await db.categories.get(p.categoryId))?.name ?? null,
+      n, total: n * p.price,
       profit: n * (p.price - (p.cost || 0)), at: Date.now(),
     });
     const after = await db.products.get(id);

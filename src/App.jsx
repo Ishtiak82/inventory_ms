@@ -14,11 +14,34 @@ import Expenses from './pages/Expenses';
 import { useShopData } from './hooks/useShopData';
 import { getCurrentUser, setCurrentUser, logout } from './services/authService';
 import './styles/App.css';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from './db/db';
+import ShopSettings from './pages/ShopSettings';
 
-const OWNER = ['Dashboard', 'Invoice', 'Products', 'Low stock', 'Sales', 'Expenses', 'Reports', 'Staff', 'Audit log'];
+const OWNER = [
+  'Dashboard',
+  'Invoice',
+  'Products',
+  'Low stock',
+  'Sales',
+  'Expenses',
+  'Reports',
+  'Staff',
+  'Audit log',
+  'Shop Settings'
+];
+
+// const OWNER = ['Dashboard', 'Invoice', 'Products', 'Low stock', 'Sales', 'Expenses', 'Reports', 'Staff', 'Audit log'];
 const STAFF = ['Invoice', 'Sales'];
 
 export default function App() {
+const shopSettings = useLiveQuery(
+  () => db.shopSettings.get('profile'),
+  []
+);
+
+const shopName = shopSettings?.shopName || 'ShopKhata';
+
   const [user, setUser] = useState(() => getCurrentUser());
   const [page, setPage] = useState(() => {
     const u = getCurrentUser();
@@ -66,7 +89,13 @@ export default function App() {
   const pages = user.role === 'owner' ? OWNER : STAFF;
   return (
     <div className="app">
-      <Drawer pages={[...pages, 'Log out']} page={page} open={open} onSelect={go} />
+      <Drawer
+  pages={[...pages, 'Log out']}
+  page={page}
+  open={open}
+  onSelect={go}
+  shopName={shopName}
+/>
       {open && <div className="shade" onClick={() => setOpen(false)} />}
       <main>
         <header>
@@ -78,7 +107,16 @@ export default function App() {
           >☰</button>
           <h1>{page}</h1>
         </header>
-        {page === 'Dashboard' && <Dashboard {...data} onEdit={onEdit} />}
+        {page === 'Shop Settings' && user.role === 'owner' && (
+  <ShopSettings />
+)}
+      {page === 'Dashboard' && (
+  <Dashboard
+    {...data}
+    onEdit={onEdit}
+    onNavigate={go}
+  />
+)}
         {page === 'Invoice' && <Invoice {...data} user={user} />}
         {page === 'Products' && <Products {...data} edit={edit} onEdit={onEdit} />}
         {page === 'Low stock' && <LowStock {...data} onEdit={onEdit} />}

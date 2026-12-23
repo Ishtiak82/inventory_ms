@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -8,60 +7,95 @@ import { taka, sum } from '../utils/format';
 
 import '../styles/Reports.css';
 
-const day = d => d.toLocaleDateString('en-CA');
+const BUSINESS_NAME = 'Business Name';
+
+const day = date => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const dateNumber = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${dateNumber}`;
+};
 
 function getDateOffset(offset) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return day(d);
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return day(date);
 }
 
-function MetricCard({ label, value, icon, color, subtitle }) {
+function formatDate(dateString) {
+  if (!dateString) return '—';
+
+  const date = new Date(`${dateString}T00:00:00`);
+
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+function ReportTable({ headers, rows, className = '' }) {
   return (
-    <div className="report-metric-card">
-      <div className="report-metric-top">
-        <span>{label}</span>
+    <div className={`report-table-wrapper ${className}`}>
+      <table className="report-data-table">
+        <thead>
+          <tr>
+            {headers.map((header, index) => (
+              <th key={`${header}-${index}`}>{header}</th>
+            ))}
+          </tr>
+        </thead>
 
-        <div className={`report-metric-icon ${color}`}>
-          {icon}
-        </div>
-      </div>
-
-      <h2 title={value}>{value}</h2>
-
-      <span className="report-metric-subtitle">
-        {subtitle}
-      </span>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={row.key ?? rowIndex} className={row.className ?? ''}>
+              {row.cells.map((cell, cellIndex) => (
+                <td
+                  key={`${rowIndex}-${cellIndex}`}
+                  className={cellIndex === row.cells.length - 1 ? 'numeric-cell' : ''}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
 export default function Reports({ sales = [], products = [] }) {
   const [from, setFrom] = useState(
-    day(new Date(new Date().setDate(1)))
+    day(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   );
 
   const [to, setTo] = useState(day(new Date()));
 
-  const fromTs = new Date(`${from}T00:00:00`).getTime();
-
-  const toTs = new Date(`${to}T23:59:59.999`).getTime();
-
   const validRange = Boolean(from && to && from <= to);
 
-  // Filter sales by selected date range
+  const fromTs = from
+    ? new Date(`${from}T00:00:00`).getTime()
+    : 0;
+
+  const toTs = to
+    ? new Date(`${to}T23:59:59.999`).getTime()
+    : 0;
+
+  // Filter sales using the selected date range.
   const list = useMemo(() => {
     if (!validRange) return [];
 
     return sales
-      .filter(s => {
-        const k = day(new Date(s.at));
-        return k >= from && k <= to;
+      .filter(sale => {
+        const saleDate = day(new Date(sale.at));
+        return saleDate >= from && saleDate <= to;
       })
       .sort((a, b) => b.at - a.at);
   }, [sales, from, to, validRange]);
 
-  // Fetch expenses from Dexie
+  // Read expenses from Dexie.
   const expenses = useLiveQuery(
     () => {
       if (!validRange) return Promise.resolve([]);
@@ -74,59 +108,51 @@ export default function Reports({ sales = [], products = [] }) {
     [from, to, validRange]
   ) ?? [];
 
-  // Financial calculations
-  const revenue = sum(list, s => s.total);
-
-  const grossProfit = sum(list, s => s.profit);
-
-  const expensesTotal = sum(expenses, e => e.amount);
-
+  // Financial calculations.
+  const revenue = sum(list, sale => sale.total);
+  const grossProfit = sum(list, sale => sale.profit);
+  const expensesTotal = sum(expenses, expense => expense.amount);
   const netProfit = grossProfit - expensesTotal;
 
-  const itemsSold = sum(list, s => s.n);
-
+  const itemsSold = sum(list, sale => sale.n);
   const stockValue = sum(
     products,
-    p => (p.cost || 0) * p.qty
+    product => (Number(product.cost) || 0) * (Number(product.qty) || 0)
   );
 
   const transactionCount = list.length;
+  const averageSale = transactionCount ? revenue / transactionCount : 0;
 
-  const averageSale = transactionCount
-    ? revenue / transactionCount
+  const profitMargin = revenue
+    ? (grossProfit / revenue) * 100
     : 0;
 
-  // Expense category breakdown
+  // Expense breakdown by category.
   const expenseCategories = useMemo(() => {
-    const map = new Map();
+    const categoryMap = new Map();
 
-    for (const e of expenses) {
-      const category = e.category || 'Other';
+    for (const expense of expenses) {
+      const category = expense.category || 'Other';
+      const amount = Number(expense.amount) || 0;
 
-      map.set(
+      categoryMap.set(
         category,
-        (map.get(category) || 0) + (Number(e.amount) || 0)
+        (categoryMap.get(category) || 0) + amount
       );
     }
 
-    return [...map.entries()]
+    return [...categoryMap.entries()]
       .map(([name, amount]) => ({
         name,
-        amount
+        amount,
+        percentage: expensesTotal
+          ? (amount / expensesTotal) * 100
+          : 0
       }))
       .sort((a, b) => b.amount - a.amount);
-  }, [expenses]);
+  }, [expenses, expensesTotal]);
 
-  const expenseColors = [
-    '#2563eb',
-    '#16a34a',
-    '#f59e0b',
-    '#8b5cf6',
-    '#ef4444',
-    '#06b6d4'
-  ];
-
-  // Quick date filters
+  // Quick date filters.
   const setToday = () => {
     const today = day(new Date());
     setFrom(today);
@@ -136,10 +162,7 @@ export default function Reports({ sales = [], products = [] }) {
   const setThisMonth = () => {
     const now = new Date();
 
-    setFrom(
-      day(new Date(now.getFullYear(), now.getMonth(), 1))
-    );
-
+    setFrom(day(new Date(now.getFullYear(), now.getMonth(), 1)));
     setTo(day(now));
   };
 
@@ -153,335 +176,291 @@ export default function Reports({ sales = [], products = [] }) {
     setTo(day(new Date()));
   };
 
-  const resetDates = () => {
-    setThisMonth();
-  };
-
   const handlePrint = () => {
     if (validRange) {
       window.print();
     }
   };
 
-  const metrics = [
+  const generatedAt = new Date();
+
+  const financialRows = [
     {
-      label: 'Total Revenue',
-      value: taka(revenue),
-      icon: '↗',
-      color: 'blue',
-      subtitle: `${transactionCount} transactions`
+      key: 'revenue',
+      cells: ['Total Revenue', taka(revenue)]
     },
     {
-      label: 'Gross Profit',
-      value: taka(grossProfit),
-      icon: '৳',
-      color: 'green',
-      subtitle: 'Before expenses'
+      key: 'gross-profit',
+      cells: ['Gross Profit', taka(grossProfit)]
     },
     {
-      label: 'Total Expenses',
-      value: taka(expensesTotal),
-      icon: '↘',
-      color: 'red',
-      subtitle: `${expenses.length} expense records`
+      key: 'expenses',
+      cells: ['Total Operational Expenses', taka(expensesTotal)]
     },
     {
-      label: 'Net Profit',
-      value: taka(netProfit),
-      icon: '◎',
-      color: 'purple',
-      subtitle: 'After operational expenses'
-    },
-    {
-      label: 'Items Sold',
-      value: itemsSold.toLocaleString(),
-      icon: '▤',
-      color: 'orange',
-      subtitle: 'Total quantity sold'
-    },
-    {
-      label: 'Inventory Value',
-      value: taka(stockValue),
-      icon: '▣',
-      color: 'cyan',
-      subtitle: `${products.length} products`
+      key: 'net-profit',
+      className: 'report-highlight-row',
+      cells: ['Net Profit', taka(netProfit)]
     }
   ];
 
+  const performanceRows = [
+    {
+      key: 'transactions',
+      cells: ['Total Transactions', transactionCount.toLocaleString()]
+    },
+    {
+      key: 'items-sold',
+      cells: ['Total Items Sold', itemsSold.toLocaleString()]
+    },
+    {
+      key: 'average-sale',
+      cells: ['Average Transaction Value', taka(averageSale)]
+    },
+    {
+      key: 'profit-margin',
+      cells: ['Gross Profit Margin', `${profitMargin.toFixed(1)}%`]
+    },
+    {
+      key: 'inventory-value',
+      cells: ['Current Inventory Value', taka(stockValue)]
+    }
+  ];
+
+  const expenseRows = expenseCategories.map(category => ({
+    key: category.name,
+    cells: [
+      category.name,
+      `${category.percentage.toFixed(1)}%`,
+      taka(category.amount)
+    ]
+  }));
+
+  if (expenseRows.length) {
+    expenseRows.push({
+      key: 'expense-total',
+      className: 'report-highlight-row',
+      cells: [
+        'Total Expenses',
+        '100%',
+        taka(expensesTotal)
+      ]
+    });
+  }
+
   return (
-    <div className="professional-reports">
+    <main className="professional-reports">
 
-      {/* Report Header */}
-      <header className="reports-header">
+      {/* Screen header and print action */}
+      <header className="reports-header no-print">
         <div>
-          <span className="reports-eyebrow">
-            BUSINESS INTELLIGENCE
-          </span>
-
+          <span className="reports-eyebrow">BUSINESS MANAGEMENT</span>
           <h1>Financial Reports</h1>
-
-          <p>
-            Analyze your sales, expenses and business profitability.
-          </p>
+          <p>Review business performance and financial activity.</p>
         </div>
 
         <button
           type="button"
-          className="reports-print-btn no-print"
+          className="reports-print-btn"
           onClick={handlePrint}
           disabled={!validRange}
         >
-          <span>↗</span>
-          Print / Save PDF
+          <span aria-hidden="true">▤</span>
+          Print / Save as PDF
         </button>
       </header>
 
-      {/* Date Filter */}
+      {/* Date filters - hidden when printing */}
       <section className="reports-filter no-print">
-
         <div className="reports-filter-heading">
           <div>
             <h3>Report Period</h3>
-            <p>Select a date range to generate your report.</p>
+            <p>Select the date range for this financial statement.</p>
           </div>
         </div>
 
         <div className="reports-filter-content">
-
           <div className="report-date-input">
             <label htmlFor="report-from">From Date</label>
-
             <input
               id="report-from"
               type="date"
               value={from}
-              onChange={e => setFrom(e.target.value)}
+              max={to || undefined}
+              onChange={event => setFrom(event.target.value)}
             />
           </div>
 
           <div className="report-date-input">
             <label htmlFor="report-to">To Date</label>
-
             <input
               id="report-to"
               type="date"
               value={to}
-              onChange={e => setTo(e.target.value)}
+              min={from || undefined}
+              onChange={event => setTo(event.target.value)}
             />
           </div>
 
           <div className="report-quick-filters">
-            <button type="button" onClick={setToday}>
-              Today
-            </button>
-
-            <button type="button" onClick={setLast7Days}>
-              Last 7 days
-            </button>
-
-            <button type="button" onClick={setLast30Days}>
-              Last 30 days
-            </button>
-
-            <button type="button" onClick={setThisMonth}>
-              This month
-            </button>
+            <button type="button" onClick={setToday}>Today</button>
+            <button type="button" onClick={setLast7Days}>Last 7 days</button>
+            <button type="button" onClick={setLast30Days}>Last 30 days</button>
+            <button type="button" onClick={setThisMonth}>This month</button>
           </div>
-
         </div>
 
         {!validRange && (
           <p className="report-error">
-            Please select a valid date range.
+            Please select a valid date range. The start date cannot be after the end date.
           </p>
         )}
-
       </section>
 
-      {/* Printable Report Content */}
-      <div className="report-print-area">
+      {/* Printable report */}
+      <article className="report-print-area">
 
-        {/* Report Title */}
-        <div className="report-period-heading">
-          <div>
-            <span className="reports-eyebrow">
-              GENERATED BUSINESS REPORT
-            </span>
-
-            <h2>Sales & Financial Summary</h2>
-
-            <p>
-              {from} <span>—</span> {to}
-            </p>
+        {/* 1. Business name and report title */}
+        <header className="report-document-header">
+          <div className="report-business-heading">
+            <span className="report-document-label">BUSINESS FINANCIAL STATEMENT</span>
+            <h1>{BUSINESS_NAME}</h1>
+            <h2>Financial Report</h2>
           </div>
 
-          <div className="report-status">
-            <span className="report-status-dot" />
-            Report generated
+          <div className="report-document-meta">
+            <div>
+              <span>Report Period</span>
+              <strong>
+                {formatDate(from)} – {formatDate(to)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Generated On</span>
+              <strong>
+                {generatedAt.toLocaleDateString('en-GB', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric'
+                })}
+              </strong>
+            </div>
           </div>
-        </div>
+        </header>
 
-        {/* Financial Summary */}
-        <div className="reports-section-title">
-          <div>
-            <h2>Financial Overview</h2>
-            <p>Key business performance indicators.</p>
+        {!validRange ? (
+          <div className="report-invalid-state">
+            Please select a valid report period to view the statement.
           </div>
-        </div>
-
-        <section className="report-metric-grid">
-          {metrics.map(metric => (
-            <MetricCard
-              key={metric.label}
-              {...metric}
-            />
-          ))}
-        </section>
-
-        {/* Additional Statistics */}
-        <section className="report-extra-stats">
-
-          <div>
-            <span>Average Transaction Value</span>
-            <strong>{taka(averageSale)}</strong>
-          </div>
-
-          <div>
-            <span>Total Transactions</span>
-            <strong>{transactionCount}</strong>
-          </div>
-
-          <div>
-            <span>Profit Margin</span>
-            <strong>
-              {revenue
-                ? `${((grossProfit / revenue) * 100).toFixed(1)}%`
-                : '0.0%'}
-            </strong>
-          </div>
-
-        </section>
-
-        {/* Expense Breakdown */}
-        <section className="reports-section-title">
-          <div>
-            <h2>Expense Breakdown</h2>
-            <p>Operational expenses by category.</p>
-          </div>
-        </section>
-
-        <section className="dashboard-panel report-expense-panel">
-
-          {expenseCategories.length ? (
-            <div className="expense-breakdown">
-
-              {expenseCategories.map((expense, i) => {
-                const percentage = expensesTotal
-                  ? (expense.amount / expensesTotal) * 100
-                  : 0;
-
-                const color =
-                  expenseColors[i % expenseColors.length];
-
-                return (
-                  <div
-                    className="expense-category-row"
-                    key={expense.name}
-                  >
-
-                    <div className="expense-category-top">
-                      <div className="expense-category-name">
-                        <span
-                          className="expense-dot"
-                          style={{ background: color }}
-                        />
-
-                        <strong>{expense.name}</strong>
-                      </div>
-
-                      <div className="expense-category-value">
-                        <strong>{taka(expense.amount)}</strong>
-
-                        <span>
-                          {percentage.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="expense-progress-track">
-                      <div
-                        className="expense-progress-fill"
-                        style={{
-                          width: `${percentage}%`,
-                          background: color
-                        }}
-                      />
-                    </div>
-
-                  </div>
-                );
-              })}
-
-              <div className="expense-total-row">
-                <span>Total Operational Expenses</span>
-                <strong>{taka(expensesTotal)}</strong>
+        ) : (
+          <>
+            {/* 2. Financial Summary */}
+            <section className="report-section">
+              <div className="report-section-heading">
+                <div>
+                  <span className="report-section-number">01</span>
+                  <h2>Financial Summary</h2>
+                </div>
+                <p>Summary of income, profit and operating expenses.</p>
               </div>
 
-            </div>
-          ) : (
-            <div className="report-empty">
-              <span>▤</span>
-              <strong>No expenses recorded</strong>
-              <p>No operational expenses found for this period.</p>
-            </div>
-          )}
+              <ReportTable
+                headers={['Description', 'Amount (BDT)']}
+                rows={financialRows}
+                className="financial-summary-table"
+              />
 
-        </section>
-
-        {/* Sales Transactions */}
-        <section className="dashboard-panel report-transactions">
-
-          <div className="panel-heading">
-            <div>
-              <h3>Sales Transactions</h3>
-
-              <p>
-                Complete transaction history for the selected period.
+              <p className="report-note">
+                Net Profit = Gross Profit − Total Operational Expenses.
               </p>
-            </div>
+            </section>
 
-            <span className="period-badge">
-              {transactionCount} records
-            </span>
+            {/* 3. Sales Performance */}
+            <section className="report-section">
+              <div className="report-section-heading">
+                <div>
+                  <span className="report-section-number">02</span>
+                  <h2>Sales Performance</h2>
+                </div>
+                <p>Key sales and inventory performance indicators.</p>
+              </div>
+
+              <ReportTable
+                headers={['Performance Indicator', 'Value']}
+                rows={performanceRows}
+                className="performance-table"
+              />
+            </section>
+
+            {/* 4. Expense Breakdown */}
+            <section className="report-section">
+              <div className="report-section-heading">
+                <div>
+                  <span className="report-section-number">03</span>
+                  <h2>Expense Breakdown</h2>
+                </div>
+                <p>Operational expenses grouped by category.</p>
+              </div>
+
+              {expenseRows.length ? (
+                <ReportTable
+                  headers={['Expense Category', 'Share', 'Amount (BDT)']}
+                  rows={expenseRows}
+                  className="expense-report-table"
+                />
+              ) : (
+                <div className="report-empty-table">
+                  No operational expenses were recorded during this period.
+                </div>
+              )}
+            </section>
+
+            {/* 5. Sales Transactions */}
+            <section className="report-section report-transactions-section">
+              <div className="report-section-heading">
+                <div>
+                  <span className="report-section-number">04</span>
+                  <h2>Sales Transactions</h2>
+                </div>
+                <p>
+                  Transaction details for the selected reporting period.
+                </p>
+              </div>
+
+              <div className="report-transaction-summary">
+                <span>Total transaction records</span>
+                <strong>{transactionCount.toLocaleString()}</strong>
+              </div>
+
+              {list.length ? (
+                <SalesTable sales={list} />
+              ) : (
+                <div className="report-empty-table">
+                  No sales transactions were recorded during this period.
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* 6. Report footer */}
+        <footer className="report-document-footer">
+          <div>
+            <strong>{BUSINESS_NAME}</strong>
+            <span>Business Financial Report</span>
           </div>
 
-          {list.length ? (
-            <div className="table-scroll">
-              <SalesTable sales={list} />
-            </div>
-          ) : (
-            <div className="report-empty">
-              <span>▤</span>
-              <strong>No sales found</strong>
-              <p>
-                No transactions were recorded during this period.
-              </p>
-            </div>
-          )}
-
-        </section>
-
-        {/* Report Footer */}
-        <footer className="report-footer">
-          <span>Business Financial Report</span>
-
-          <span>
-            Generated on {new Date().toLocaleDateString('en-GB')}
-          </span>
+          <div className="report-footer-right">
+            <span>
+              Reporting Period: {formatDate(from)} – {formatDate(to)}
+            </span>
+            <span>
+              Generated: {generatedAt.toLocaleString('en-GB')}
+            </span>
+          </div>
         </footer>
-
-      </div>
-
-    </div>
+      </article>
+    </main>
   );
 }

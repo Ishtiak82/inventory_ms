@@ -22,7 +22,8 @@ export async function createInvoice(customer, seller, lines) {
       const after = await db.products.get(l.id);
 
       const saleId = await db.sales.add({
-        name: p.name, n: l.n, total: l.n * p.price,
+        name: p.name, categoryId: p.categoryId ?? null, categoryName: p.categoryId == null ? null : (await db.categories.get(p.categoryId))?.name ?? null,
+        n: l.n, total: l.n * p.price,
         profit: l.n * (p.price - (p.cost || 0)), at: Date.now(),
       });
 

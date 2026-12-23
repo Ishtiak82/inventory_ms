@@ -7,11 +7,51 @@ export const EXPENSE_CATEGORIES = [
   'Packaging', 'Maintenance', 'Marketing', 'Other',
 ];
 
+/** Ensure built-in categories exist while retaining all user-created categories. */
+export async function ensureExpenseCategories() {
+  await db.transaction('rw', db.expenseCategories, async () => {
+    const existing = await db.expenseCategories.toArray();
+    const names = new Set(existing.map(c => c.name.trim().toLocaleLowerCase()));
+
+    for (const name of EXPENSE_CATEGORIES) {
+      const key = name.toLocaleLowerCase();
+      if (!names.has(key)) {
+        await db.expenseCategories.add({ name, createdAt: Date.now(), isDefault: true });
+        names.add(key);
+      }
+    }
+  });
+}
+
+export async function listExpenseCategories() {
+  await ensureExpenseCategories();
+  return db.expenseCategories.orderBy('name').toArray();
+}
+
+export async function addExpenseCategory(name) {
+  const cleanName = String(name ?? '').trim().replace(/\s+/g, ' ');
+  if (!cleanName) throw new Error('Enter a category name.');
+  if (cleanName.length > 40) throw new Error('Category name must be 40 characters or fewer.');
+
+  await ensureExpenseCategories();
+  const existing = await db.expenseCategories.toArray();
+  const duplicate = existing.find(c => c.name.trim().toLocaleLowerCase() === cleanName.toLocaleLowerCase());
+  if (duplicate) throw new Error('This expense category already exists.');
+
+  const id = await db.expenseCategories.add({
+    name: cleanName,
+    createdAt: Date.now(),
+    isDefault: false,
+  });
+  await logAudit({ entity: 'expense_category', entityId: id, action: 'create', after: { name: cleanName } });
+  return { id, name: cleanName };
+}
+
 export const listExpenses = () =>
   db.expenses.orderBy('at').reverse().toArray();
 
 export async function addExpense({ category, amount, note = '', at = Date.now() }) {
-  const clean = { category: category.trim(), amount: +amount, note: note.trim(), at };
+  const clean = { category: String(category ?? '').trim(), amount: +amount, note: String(note ?? '').trim(), at };
   if (!clean.category) throw new Error('Category required');
   if (!(clean.amount > 0)) throw new Error('Amount must be positive');
   const id = await db.expenses.add(clean);

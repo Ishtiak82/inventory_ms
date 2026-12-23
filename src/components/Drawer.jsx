@@ -1,9 +1,30 @@
-export default function Drawer({ pages, page, open, onSelect }) {
+
+
+
+
+
+
+export default function Drawer({
+  pages,
+  page,
+  open,
+  onSelect,
+  shopName = 'ShopKhata'
+}) {
   return (
     <aside className={open ? 'drawer open' : 'drawer'}>
-      <h2>Shop Khata</h2>
+      <h2 className="drawer-shop-name">
+        {shopName || 'ShopKhata'}
+      </h2>
+
       {pages.map(name => (
-        <button key={name} className={page === name ? 'active' : ''} onClick={() => onSelect(name)}>{name}</button>
+        <button
+          key={name}
+          className={page === name ? 'active' : ''}
+          onClick={() => onSelect(name)}
+        >
+          {name}
+        </button>
       ))}
     </aside>
   );
